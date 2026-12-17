@@ -3045,9 +3045,12 @@ function openImpactStatement(){renderImpactStatement();openModal('m-impact');}
 function _loadSigForPdf(node){
   const sig=node.querySelector('.sig-img');
   if(!sig||sig.style.display==='none'||!sig.src)return Promise.resolve(null);
+  // Measure the signature as it is actually rendered, so the PDF matches the screen
+  const r=sig.getBoundingClientRect();
+  const box={w:Math.round(r.width)||170,h:Math.round(r.height)||46};
   return new Promise(res=>{
     const im=new Image();
-    im.onload=()=>res({im,rot:sig.classList.contains('sig-rot')});
+    im.onload=()=>res({im,rot:sig.classList.contains('sig-rot'),box});
     im.onerror=()=>res(null);
     im.src=sig.currentSrc||sig.src;
   });
@@ -3067,7 +3070,7 @@ async function downloadPdf(elId,baseName){
       // The PDF renderer ignores CSS filters/rotation on the signature — redraw it as white ink
       doc.querySelectorAll('.sig-img').forEach(img=>{
         if(!sig){img.style.display='none';return}
-        const W=170,H=46;
+        const W=(sig.box&&sig.box.w)||170,H=(sig.box&&sig.box.h)||46;
         const c=doc.createElement('canvas');
         c.width=W*2;c.height=H*2;c.style.width=W+'px';c.style.height=H+'px';c.style.display='block';
         const x=c.getContext('2d');x.scale(2,2);
